@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Biophysics Quiz — Advanced</title>
+  <meta name="description" content="Interactive biophysics quiz with dark mode, question navigator, progress, and detailed explanations."/>
+  <style>
+    :root{
+      --bg: #f7f7fb;       --card:#ffffff;      --text:#1f2937;  --muted:#6b7280;
+      --accent:#6a82fb;    --accent-2:#a855f7;  --good:#22c55e; --bad:#ef4444;
+      --chip:#eef2ff;      --border:#e5e7eb;    --explain:#eef2ff; --shadow:0 10px 25px rgba(0,0,0,.08);
+    }
+    [data-theme="dark"]{
+      --bg:#0b0f1a; --card:#0f1525; --text:#e5e7eb; --muted:#94a3b8; --accent:#8da2ff; --accent-2:#c084fc;
+      --good:#34d399; --bad:#f87171; --chip:#111827; --border:#1f2937; --explain:#0c142a; --shadow:0 10px 25px rgba(0,0,0,.45);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial;
+      background: radial-gradient(1200px 800px at 20% -10%, var(--accent)/.12, transparent 70%),
+                 radial-gradient(1000px 700px at 120% 10%, var(--accent-2)/.12, transparent 60%),
+                 var(--bg);
+      color:var(--text);
+      transition: background .3s ease, color .3s ease;
+    }
+    header{
+      position: sticky; top:0; z-index:5;
+      backdrop-filter: blur(8px);
+      background: color-mix(in oklab, var(--bg) 70%, transparent);
+      border-bottom:1px solid var(--border);
+    }
+    .bar{max-width:1200px;margin:0 auto;display:flex;gap:16px;align-items:center;justify-content:space-between;padding:14px 20px}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.2px}
+    .brand .logo{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:var(--shadow)}
+    .chip{font-size:12px;padding:4px 8px;border-radius:999px;background:var(--chip);border:1px solid var(--border);color:var(--muted)}
+    .controls{display:flex;align-items:center;gap:10px}
+    button, .btn{cursor:pointer}
+    .btn{border:1px solid var(--border);background:var(--card);color:var(--text);padding:10px 14px;border-radius:12px;box-shadow:var(--shadow);font-weight:600}
+    .btn:hover{transform:translateY(-1px)}
+    .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2)); color:#fff; border-color:transparent}
+    .btn.ghost{background:transparent}
+
+    .layout{max-width:1200px;margin:24px auto;display:grid;grid-template-columns:280px 1fr;gap:20px;padding:0 20px}
+    @media (max-width: 980px){.layout{grid-template-columns:1fr}}
+
+    aside{
+      background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);
+      padding:16px; position:sticky; top:84px; height:fit-content
+    }
+    .section-title{font-size:14px;color:var(--muted);margin:0 0 10px 0;font-weight:700;letter-spacing:.3px}
+    .navigator{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+    .navbtn{border:1px solid var(--border);background:var(--chip);border-radius:10px;padding:10px 0;font-weight:700}
+    .navbtn.active{outline:3px solid color-mix(in oklab, var(--accent) 35%, transparent)}
+    .navbtn.answered{background:color-mix(in oklab, var(--good) 20%, var(--chip))}
+    .navbtn.flagged{background:color-mix(in oklab, var(--accent-2) 22%, var(--chip));}
+
+    main{display:flex;flex-direction:column;gap:16px}
+    .card{
+      background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);padding:18px;
+    }
+    .progresswrap{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+    .progressbar{height:12px;border-radius:999px;background:color-mix(in oklab, var(--chip) 60%, transparent);overflow:hidden;border:1px solid var(--border)}
+    .progressbar>div{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .3s ease}
+    .muted{color:var(--muted)}
+
+    .qtitle{font-size:20px;font-weight:800;margin:2px 0 10px}
+    .options{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+    .opt{border:1px solid var(--border);background:transparent;color:var(--text);text-align:left;border-radius:12px;padding:12px;font-size:16px}
+    .opt:hover{background:color-mix(in oklab, var(--chip) 80%, transparent)}
+    .opt.correct{background:color-mix(in oklab, var(--good) 20%, transparent);border-color:color-mix(in oklab, var(--good) 65%, var(--border));font-weight:700}
+    .opt.wrong{background:color-mix(in oklab, var(--bad) 14%, transparent);border-color:color-mix(in oklab, var(--bad) 60%, var(--border));font-weight:700}
+    .opt:disabled{opacity:.9;cursor:not-allowed}
+
+    details.expl{margin-top:12px;border-left:4px solid var(--accent);background:var(--explain);padding:12px;border-radius:8px}
+    details.expl summary{font-weight:800;cursor:pointer}
+    .meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .meta .tag{font-size:12px;padding:4px 8px;border-radius:999px;background:var(--chip);border:1px solid var(--border)}
+
+    .navrow{display:flex;gap:10px;margin-top:12px}
+    .grow{flex:1}
+
+    .review h2{margin:0 0 8px}
+    .review-item{border-top:1px dashed var(--border);padding-top:12px;margin-top:12px}
+    .badge{display:inline-block;padding:4px 8px;border-radius:999px;font-size:12px;font-weight:800}
+    .badge.good{background:color-mix(in oklab, var(--good) 20%, var(--chip));border:1px solid color-mix(in oklab, var(--good) 60%, var(--border))}
+    .badge.bad{background:color-mix(in oklab, var(--bad) 20%, var(--chip));border:1px solid color-mix(in oklab, var(--bad) 60%, var(--border))}
+    .kbd{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;font-size:12px;padding:2px 6px;border:1px solid var(--border);border-radius:6px;background:var(--chip)}
+
+    footer{max-width:1200px;margin:30px auto 50px;padding:0 20px;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <div class="brand"><div class="logo"></div><div>Biophysics Quiz <span class="chip">Advanced</span></div></div>
+      <div class="controls">
+        <button id="shuffleToggle" class="btn ghost" title="Toggle shuffle">🔀 Shuffle On</button>
+        <button id="themeToggle" class="btn" title="Toggle dark/light">🌙 Dark</button>
+        <button id="resetBtn" class="btn" title="Reset quiz">↺ Reset</button>
+        <a id="finishTop" class="btn primary" href="#finish">Finish</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside>
+      <div class="section">
+        <div class="section-title">Question Navigator</div>
+        <div id="navigator" class="navigator"></div>
+      </div>
+      <div class="section" style="margin-top:14px">
+        <div class="section-title">Legend</div>
+        <div class="meta">
+          <span class="tag">⬜ Unseen</span>
+          <span class="tag" style="background:color-mix(in oklab, var(--accent-2) 22%, var(--chip))">🏳 Flagged</span>
+          <span class="tag" style="background:color-mix(in oklab, var(--good) 20%, var(--chip))">✅ Answered</span>
+        </div>
+      </div>
+    </aside>
+
+    <main>
+      <section class="card">
+        <div class="progresswrap">
+          <div>
+            <div id="progText" class="muted">Question 1 of N • 0% complete</div>
+            <div class="meta" style="margin-top:4px">
+              <span class="tag">Time: <span id="timer">00:00</span></span>
+              <span class="tag">Score: <span id="liveScore">0</span></span>
+              <span class="tag">Mode: <span id="modeText">Learning</span></span>
+            </div>
+          </div>
+          <div class="progressbar" style="width:40%"><div id="progBar"></div></div>
+        </div>
+
+        <div id="quiz"></div>
+
+        <div class="navrow">
+          <button class="btn" id="backBtn">⬅ Back</button>
+          <button class="btn ghost" id="flagBtn" title="Flag this question">🏳 Flag</button>
+          <div class="grow"></div>
+          <button class="btn" id="explainAllBtn" title="Toggle all explanations">💡 Expand All</button>
+          <button class="btn primary" id="nextBtn">Next ➡</button>
+        </div>
+      </section>
+
+      <section class="card review" id="reviewCard" style="display:none">
+        <h2>Review & Report</h2>
+        <p class="muted">See what you got right, revisit mistakes, and read the detailed explanations. You can jump back to any item from here.</p>
+        <div id="summary"></div>
+        <div class="navrow" style="margin-top:16px">
+          <button class="btn" id="restartBtn">Restart Quiz</button>
+          <div class="grow"></div>
+          <button class="btn primary" id="scrollTopBtn">⬆ Back to Top</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer>
+    <p>Tip: Press <span class="kbd">J</span>/<span class="kbd">K</span> to move Next/Back, <span class="kbd">E</span> to toggle the explanation, and <span class="kbd">F</span> to flag a question for later review.</p>
+  </footer>
+
+  <script>
+    // ————————————————————————————————————————————————————————
+    // Data: Same questions preserved, with 3–4 sentence explanations each
+    // ————————————————————————————————————————————————————————
+    const QUESTIONS = [
+      {q: "First law of thermodynamics states:", options:["Energy can be created","Energy is destroyed","Energy is conserved","Heat converts fully into work"], answer:2, explanation:"The first law formalizes conservation of energy: energy cannot be created or destroyed in an isolated system. Heat and work are simply two pathways that change a system’s internal energy. In biology, cells transform chemical energy from nutrients into mechanical work and heat without creating new energy. Calorimetry and work measurements always balance when all transfers are counted."},
+      {q: "Which variable is kept constant in isothermal process?", options:["Temperature","Pressure","Volume","Entropy"], answer:0, explanation:"An isothermal process proceeds at constant temperature, often maintained by a large thermal reservoir. Any work done by or on the system is offset by heat exchange so that the temperature does not drift. Ideal gas expansions performed very slowly in a thermostat are classic examples. Many biochemical reactions are analyzed isothermally at 25 °C or 37 °C."},
+      {q: "Gibbs free energy (G) is defined as:", options:["H – TS","U + PV","H + TS","PV – TS"], answer:0, explanation:"Gibbs free energy combines enthalpy and entropy as G = H − T·S to predict spontaneity at constant pressure and temperature. A negative change (ΔG < 0) indicates a process can proceed without external work. Biochemical pathways often couple reactions so that the net ΔG becomes negative. ATP hydrolysis helps drive many unfavorable steps by lowering the overall free energy."},
+      {q: "Bond energy refers to:", options:["Energy released in bond formation","Energy required to break one mole of bonds","Kinetic energy of bonds","Free energy change"], answer:1, explanation:"Bond energy is the average enthalpy required to homolytically break one mole of a given bond in the gas phase. Larger bond energies signify stronger, shorter bonds that are harder to break thermally. In spectroscopy, higher bond energy often shifts stretching frequencies to higher wavenumbers. Do not confuse it with ΔG, which also includes entropy and temperature effects."},
+      {q: "Polymerization of amino acids yields:", options:["Nucleic acids","Proteins","Lipids","Polysaccharides"], answer:1, explanation:"Amino acids link via peptide bonds in a condensation reaction that releases water, forming polypeptides. These chains fold into specific 3D structures stabilized by hydrogen bonds, hydrophobic effects, and ionic interactions. Function emerges from structure—enzymes, receptors, and motors are all proteins. Misfolding can impair function and cause disease."},
+      {q: "DNA is an example of:", options:["Protein","Polysaccharide","Nucleic acid","Lipid"], answer:2, explanation:"DNA is a nucleic acid composed of nucleotide monomers containing a sugar, phosphate, and nitrogenous base. Complementary base pairing (A–T, G–C) underlies replication fidelity and stable double-helix formation. Its long-term information storage enables heredity across generations. RNA, another nucleic acid, serves roles in expression and regulation."},
+      {q: "Biomembrane structure follows which model?", options:["Double helix","Fluid mosaic","Triple layer","Rigid barrier"], answer:1, explanation:"The fluid mosaic model describes membranes as a dynamic lipid bilayer with proteins that float, diffuse, and sometimes assemble into domains. Lateral mobility enables rapid reorganization for signaling and trafficking. Cholesterol and lipid composition tune fluidity and thickness. Membrane asymmetry is functionally important for enzymes and receptors."},
+      {q: "Which are membrane transport proteins?", options:["Pores","Pumps","Channels","All of the above"], answer:3, explanation:"Pores and channels provide selective, often gated, pathways for passive ion or water flow down electrochemical gradients. Pumps expend energy—commonly from ATP or ion gradients—to move substrates uphill. Carriers alternate access to facilitate passive or active transport depending on coupling. Cells rely on all three to maintain homeostasis and signaling."},
+      {q: "Rod cells in eye are responsible for:", options:["Color vision","Dim light vision","Sharp vision","Daylight vision"], answer:1, explanation:"Rods maximize sensitivity to single photons and support scotopic (low-light) vision. They sacrifice spatial resolution and color discrimination compared to cones. Rod photopigment (rhodopsin) saturates in bright light, transferring function to cones. Night blindness often arises from rod pathway defects or vitamin A deficiency."},
+      {q: "ECG is used to measure:", options:["Brain waves","Heart electrical activity","Lung volume","Blood glucose"], answer:1, explanation:"An ECG records voltage differences at the skin originating from cardiac depolarization and repolarization. The P wave, QRS complex, and T wave map to atrial and ventricular events. Timing and morphology changes reveal rhythm disorders, ischemia, or conduction blocks. It is fast, inexpensive, and central to emergency evaluation."},
+      {q: "EEG records:", options:["Muscle activity","Brain electrical activity","Kidney function","Liver enzymes"], answer:1, explanation:"EEG captures summed post-synaptic activity from cortical neurons via scalp electrodes. Rhythms such as alpha, beta, theta, and delta correlate with attention, sleep, and anesthesia depth. Spikes and sharp waves are hallmarks in epilepsy diagnostics. High temporal resolution makes EEG valuable despite limited spatial precision."},
+      {q: "MRI stands for:", options:["Magnetic Resonance Imaging","Molecular Radio Imaging","Micro Radiation Imaging","Magnet Radiant Imaging"], answer:0, explanation:"MRI uses powerful magnets and radiofrequency pulses to align and perturb nuclear spins, mainly of hydrogen. Differences in relaxation times (T1, T2) and pulse sequences generate high-contrast soft-tissue images. Advanced techniques like diffusion and functional MRI provide connectivity and activity maps. Crucially, MRI avoids ionizing radiation."},
+      {q: "Ultrasound uses:", options:["X-rays","Sound waves >20kHz","Infrared light","Magnetic fields"], answer:1, explanation:"Ultrasound imaging employs high-frequency sound, typically in the 2–15 MHz range for medical applications. Echoes from tissue interfaces produce real-time images useful in obstetrics, cardiology, and point-of-care exams. Safety, portability, and low cost are major advantages. Doppler modes also quantify blood flow and valve dynamics."},
+      {q: "Centrifuge works on:", options:["Diffusion","Centripetal force","Centrifugal force","Magnetic pull"], answer:2, explanation:"In a rotating frame, samples experience an apparent outward (centrifugal) force that accelerates sedimentation. The relative centrifugal force (RCF) scales with rotor radius and the square of angular speed. Denser or larger particles pellet faster, enabling fractionation of cells and macromolecules. Proper balancing and rotor ratings are critical for safety."},
+      {q: "Colorimeter is used for:", options:["Measuring pH","Measuring absorbance of light","Counting cells","Measuring pressure"], answer:1, explanation:"A colorimeter measures the absorbance of specific wavelengths passing through a solution, following Beer–Lambert’s law. Absorbance increases linearly with concentration and path length for many analytes. It is widely used for hemoglobin, enzyme assays, and environmental tests. Calibration with blanks and standards ensures accuracy."},
+      {q: "Second law of thermodynamics states:", options:["Entropy always increases","Energy is constant","Work is 100% efficient","Heat flows cold to hot"], answer:0, explanation:"The second law sets the arrow of time: in an isolated system, total entropy tends to increase. It places an upper limit on the efficiency of engines and biochemical energy conversion. Local decreases in entropy are possible if compensated by larger increases elsewhere. Equilibrium is reached when entropy is maximized given constraints."},
+      {q: "Which energy drives active transport across membranes?", options:["Entropy","Heat","ATP hydrolysis","Bond energy"], answer:2, explanation:"Primary active transporters harness the free energy from ATP hydrolysis to move substrates against gradients. Secondary active transporters exploit ion gradients established by ATPases. This coupling ensures net negative ΔG for the overall transport cycle. Classic examples include Na⁺/K⁺-ATPase and proton pumps in mitochondria and lysosomes."},
+      {q: "Which structure controls selective permeability of cells?", options:["Cell wall","Nucleus","Plasma membrane","Ribosome"], answer:2, explanation:"Selective permeability arises from the lipid bilayer’s hydrophobic core combined with specialized proteins. Channels, carriers, and pumps discriminate by size, charge, and binding interactions. Membrane composition and cholesterol fine-tune fluidity and permeability. This barrier allows gradients that power signaling and metabolism."},
+      {q: "Light enters eye through:", options:["Lens","Retina","Pupil","Cornea"], answer:3, explanation:"The cornea is the eye’s primary refractive surface, bending incoming light before it reaches the lens. Its curvature and clarity are critical for image quality. The pupil regulates light quantity, while the lens fine‑tunes focus. Corneal disease or scarring causes major vision loss even if the lens and retina are normal."},
+      {q: "EEG electrodes are placed on:", options:["Chest","Scalp","Abdomen","Legs"], answer:1, explanation:"Standardized 10–20 (and 10–10) systems define reproducible scalp electrode locations. Conductive gel or saline caps reduce impedance for cleaner signals. Motion and eye-blink artifacts must be managed during acquisition. Source localization improves by adding more channels and anatomical constraints."},
+      {q: "ECG P wave corresponds to:", options:["Atrial depolarization","Ventricular depolarization","Atrial repolarization","Ventricular repolarization"], answer:0, explanation:"The P wave reflects impulse spread across the atria from the sinoatrial node. Its timing precedes the QRS complex that activates the ventricles. Abnormal P morphology can indicate atrial enlargement or ectopic rhythms. PR interval changes reveal AV nodal conduction issues."},
+      {q: "Which imaging is safest for pregnant women?", options:["X-ray","CT scan","MRI","Ultrasound"], answer:3, explanation:"Ultrasound avoids ionizing radiation and is therefore first‑line in pregnancy. Real‑time imaging allows assessment of fetal growth, placenta, and blood flow. MRI may be used when detailed soft‑tissue information is needed, particularly in the second or third trimester. CT and X‑ray are reserved for situations where benefits clearly outweigh risks."},
+      {q: "Proteins are polymers of:", options:["Glucose","Amino acids","Nucleotides","Fatty acids"], answer:1, explanation:"Amino acids join via peptide bonds to form polypeptides that fold into functional proteins. Side‑chain chemistry and sequence determine structure and activity. Post‑translational modifications further diversify function. Enzymes, scaffolds, and molecular motors are all examples."},
+      {q: "Polysaccharides are polymers of:", options:["Sugars","Proteins","Lipids","Nucleotides"], answer:0, explanation:"Polysaccharides consist of monosaccharide units such as glucose, linked by glycosidic bonds. Structural (cellulose, chitin) and storage (starch, glycogen) roles depend on linkage type and branching. Hydrogen bonding patterns give rise to stiffness or solubility. In cells, they also create recognition motifs on glycoproteins and glycolipids."},
+      {q: "ATP is primarily produced in:", options:["Nucleus","Cytoplasm","Mitochondria","Golgi"], answer:2, explanation:"Oxidative phosphorylation in mitochondria accounts for the bulk of ATP in aerobically respiring eukaryotic cells. The electron transport chain pumps protons to build a chemiosmotic gradient that powers ATP synthase. Glycolysis in the cytoplasm contributes a smaller, rapid supply. Mitochondrial dysfunction compromises energy‑intensive tissues like muscle and brain."},
+      {q: "Bond order indicates:", options:["Bond strength","Bond length","Bond energy","All of these"], answer:3, explanation:"Higher bond order typically implies stronger, shorter bonds with higher dissociation energies. For example, C≡C is shorter and stronger than C=C, which is stronger than C–C. Spectroscopically, stretching frequencies rise with bond order. Exceptions occur with resonance and hyperconjugation that delocalize electrons."},
+      {q: "Ion channels allow:", options:["Passive diffusion","Active transport","Endocytosis","Exocytosis"], answer:0, explanation:"Ion channels form aqueous, selective pores that permit ions to move down electrochemical gradients. Gating mechanisms include voltage, ligands, and mechanical stretch. Because movement follows gradients, channels do not require direct ATP input. Pumps and transporters handle uphill transport and vesicular processes handle endo/exocytosis."},
+      {q: "Which part of eye focuses light?", options:["Lens","Retina","Pupil","Iris"], answer:0, explanation:"The lens dynamically changes curvature to fine‑tune focus on the retina, a process called accommodation. The cornea provides most of the static refractive power, while the lens adjusts for near and far objects. With age, lens elasticity declines, producing presbyopia. Cataracts cloud the lens and reduce transmitted light and contrast."},
+      {q: "Color vision is mediated by:", options:["Rods","Cones","Cornea","Iris"], answer:1, explanation:"Cones operate under photopic (bright‑light) conditions and support high acuity and color discrimination. Three cone classes with different opsins peak at short, medium, and long wavelengths. Genetic variants in opsins lead to common color‑vision deficiencies. In dim light, rods dominate and color perception fades."},
+      {q: "Which test detects hemoglobin concentration?", options:["Colorimeter","ECG","EEG","MRI"], answer:0, explanation:"Hemoglobin assays use colorimetric reactions where absorbance at characteristic wavelengths correlates with concentration via Beer–Lambert’s law. Proper blanking and linear range verification are essential for accuracy. Turbidity and hemolysis can confound measurements if not controlled. Point‑of‑care devices implement the same principle for rapid checks."},
+      {q: "Gibbs free energy negative indicates:", options:["Non-spontaneous","Spontaneous","Equilibrium","Impossible"], answer:1, explanation:"A negative ΔG signals that a process can proceed spontaneously under the stated T and P. It does not guarantee speed—kinetic barriers may still slow or prevent the reaction. At equilibrium, ΔG equals zero and no net change occurs. Cells exploit coupling to make overall pathways exergonic."},
+      {q: "Enthalpy change at constant pressure is:", options:["Work done","Heat absorbed/released","Entropy","Free energy"], answer:1, explanation:"At constant pressure, ΔH equals the heat exchanged with the surroundings. Exothermic processes release heat (ΔH < 0), while endothermic ones absorb heat (ΔH > 0). Calorimetry directly measures this quantity for reactions and phase changes. Enthalpy differs from internal energy by the PV term."},
+      {q: "Main lipid in biomembranes:", options:["Phospholipid","Cholesterol","Triglyceride","Steroid"], answer:0, explanation:"Phospholipids self‑assemble into bilayers with hydrophilic headgroups and hydrophobic tails. This amphipathic structure minimizes free energy in water and creates a barrier to polar solutes. Cholesterol inserts between phospholipids to regulate order and permeability. Triglycerides mainly serve as energy stores rather than structural components."},
+      {q: "Which device separates blood components?", options:["ECG","Centrifuge","MRI","EEG"], answer:1, explanation:"Centrifugation separates blood into plasma, buffy coat, and red cells according to density. Spin speed and time determine whether you isolate cells, organelles, or macromolecules. Anticoagulants prevent clotting during preparation. Careful balancing avoids vibration and rotor stress."},
+      {q: "Which medical imaging uses X-rays?", options:["MRI","CT scan","Ultrasound","EEG"], answer:1, explanation:"CT acquires many X‑ray projections around the body and reconstructs cross‑sectional images. It excels at detecting acute hemorrhage, fractures, and lung pathology. Iodinated contrast enhances vascular and soft‑tissue detail. Because it uses ionizing radiation, risks and benefits must be weighed."},
+      {q: "Entropy is a measure of:", options:["Order","Disorder","Energy","Work"], answer:1, explanation:"Entropy quantifies the number of accessible microstates consistent with macroscopic constraints. Greater disorder and energy dispersal correspond to higher entropy. Many spontaneous processes increase total entropy even if parts become more ordered. Statistical mechanics provides the microscopic basis via S = k_B ln W."},
+      {q: "Which polymer stores genetic info?", options:["Protein","RNA/DNA","Polysaccharide","Lipid"], answer:1, explanation:"Nucleic acids—DNA and RNA—encode information in their nucleotide sequences. DNA provides durable long‑term storage, while RNA mediates expression and regulation. Complementarity enables accurate replication and translation. Mutations introduce variation that fuels evolution."},
+      {q: "Which ion is vital for muscle contraction?", options:["Na+","K+","Ca2+","Cl-"], answer:2, explanation:"A surge of cytosolic Ca²⁺ binds troponin, moving tropomyosin and uncovering actin binding sites. Myosin heads then cycle to generate force until Ca²⁺ is resequestered. The sarcoplasmic reticulum and Ca²⁺ pumps control these rapid transients. Disrupted Ca²⁺ handling underlies many cardiomyopathies and channelopathies."},
+      {q: "Biological pumps maintain:", options:["Ion gradients","Pressure","Temperature","DNA"], answer:0, explanation:"Pumps such as Na⁺/K⁺‑ATPase, Ca²⁺‑ATPase, and H⁺ pumps maintain steep electrochemical gradients. These gradients power nutrient uptake, nerve impulses, and ATP synthesis. Continuous ATP consumption is required to oppose diffusion and leak currents. Failure collapses membrane potential and halts cellular work."},
+      {q: "Which part of retina has highest cone density?", options:["Macula","Fovea centralis","Optic disc","Periphery"], answer:1, explanation:"The fovea centralis at the macula’s center packs cones densely and excludes rods, maximizing acuity. Thinning of inner layers reduces light scatter for sharper images. Small eye movements (microsaccades) prevent photoreceptor adaptation. The optic disc, by contrast, has no photoreceptors and forms the blind spot."},
+      {q: "Ultrasound frequency range:", options:["20–20k Hz",">20 kHz","<20 Hz",">1 GHz"], answer:1, explanation:"By definition, ultrasound exceeds 20 kHz, above human hearing. Medical imagers typically operate in the megahertz range, balancing penetration depth and resolution. Lower frequencies penetrate deeper but blur fine detail; higher frequencies do the opposite. Probe choice depends on target anatomy and patient size."},
+      {q: "ECG QRS complex represents:", options:["Atrial depolarization","Ventricular depolarization","Atrial repolarization","SA node"], answer:1, explanation:"The QRS complex reflects rapid activation of the ventricles via the His‑Purkinje network. Its amplitude exceeds the P wave due to larger muscle mass. Prolonged QRS duration suggests bundle branch block or ventricular origin rhythms. ST‑segment and T‑wave changes inform about ischemia and repolarization."},
+      {q: "Which energy drives diffusion?", options:["Chemical potential","ATP","Bond energy","Heat only"], answer:0, explanation:"Diffusion is driven by gradients in chemical potential, which integrate concentration, pressure, and electrical terms. Particles spontaneously move from higher to lower chemical potential, increasing entropy. No external energy is required for passive diffusion. In electrolytes, the Nernst–Planck equation combines diffusion and migration in fields."},
+      {q: "Which equipment uses magnets and radio waves?", options:["CT","MRI","Ultrasound","ECG"], answer:1, explanation:"MRI employs static magnetic fields and radiofrequency pulses to manipulate nuclear spin populations. Gradient fields encode spatial position, enabling image reconstruction. Sequence design tailors contrast for anatomy, edema, or flow. The absence of ionizing radiation makes it preferable for many soft‑tissue applications."},
+      {q: "Internal energy (U) consists of:", options:["Kinetic + Potential energy of molecules","Only kinetic","Only potential","Work"], answer:0, explanation:"Internal energy sums microscopic kinetic (translations, rotations, vibrations) and potential energies (intermolecular, intramolecular). It excludes macroscopic kinetic or gravitational potential energy of the whole object. Changes in U arise from heat and work interactions with the surroundings. The first law tracks these exchanges quantitatively."},
+      {q: "Which method separates proteins by size?", options:["Centrifugation","Gel electrophoresis","Colorimetry","MRI"], answer:1, explanation:"SDS‑PAGE applies an electric field to denatured proteins, which migrate through a gel matrix inversely to size. Smaller proteins traverse more easily and run farther. Stains like Coomassie or silver visualize distinct bands for analysis. Native gels and PAGE variants extend the approach to complexes and isoelectric points."},
+      {q: "Biomembrane fluidity is increased by:", options:["Saturated fats","Unsaturated fats","Cholesterol only","Proteins"], answer:1, explanation:"Unsaturated acyl chains contain double bonds that kink, preventing tight packing and enhancing fluidity. Saturated chains align closely and stiffen membranes, especially at lower temperatures. Cholesterol buffers fluidity—ordering fluid membranes and fluidizing ordered ones. Organisms remodel lipid composition to adapt to temperature changes."},
+      {q: "Which law relates entropy change to heat?", options:["Zeroth law","First law","Second law","Third law"], answer:2, explanation:"For a reversible process, the entropy change satisfies ΔS = q_rev / T. The broader second law states that total entropy never decreases for isolated systems. Real processes are irreversible and produce entropy beyond the reversible minimum. This framework limits maximum efficiency in engines and metabolic cycles."},
+      {q: "Which pigment is light sensitive in vision?", options:["Rhodopsin","Chlorophyll","Hemoglobin","Melanin"], answer:0, explanation:"Rhodopsin in rod cells captures photons, triggering a conformational change in retinal from 11‑cis to all‑trans. This activates a G‑protein cascade that amplifies the signal and closes cGMP‑gated channels. The resulting hyperpolarization modulates neurotransmitter release. Cone opsins are related pigments with shifted spectral sensitivities."},
+      {q: "Which device spins samples at high speed?", options:["Spectrometer","Centrifuge","ECG","EEG"], answer:1, explanation:"A centrifuge produces high relative centrifugal forces to accelerate sedimentation according to mass and density. Swinging‑bucket and fixed‑angle rotors suit different separation tasks. Refrigeration and vacuum reduce heating and air resistance at high speeds. Proper tube filling and balancing are essential for safety and reproducibility."},
+      {q: "Third law of thermodynamics states:", options:["Entropy of perfect crystal at 0K is zero","Entropy always increases","Energy conserved","Work=heat"], answer:0, explanation:"As temperature approaches absolute zero, the entropy of a perfectly ordered crystal approaches zero. This provides an absolute reference for entropy and underpins low‑temperature heat‑capacity behavior. Practically, absolute zero is unattainable in finite steps due to diminishing returns. The third law enables precise determination of absolute entropies."}
+    ];
+
+    // ————————————————————————————————————————————————————————
+    // State & Settings
+    // ————————————————————————————————————————————————————————
+    const el = (q) => document.querySelector(q);
+    const nav = el('#navigator');
+    const quiz = el('#quiz');
+    const progText = el('#progText');
+    const progBar = el('#progBar');
+    const liveScore = el('#liveScore');
+    const timerEl = el('#timer');
+    const reviewCard = el('#reviewCard');
+    const summary = el('#summary');
+
+    let shuffleOn = true;
+    let current = 0;
+    let order = [...Array(QUESTIONS.length).keys()];
+    let answers = new Array(QUESTIONS.length).fill(null); // index chosen
+    let locked = new Array(QUESTIONS.length).fill(false);
+    let flagged = new Array(QUESTIONS.length).fill(false);
+    let startTime = Date.now();
+    let timerHandle;
+
+    function formatTime(ms){
+      const s = Math.floor(ms/1000), m = Math.floor(s/60), ss = String(s%60).padStart(2,'0');
+      return `${String(m).padStart(2,'0')}:${ss}`;
+    }
+
+    function tick(){ timerEl.textContent = formatTime(Date.now()-startTime); }
+
+    function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; }
+
+    function init(){
+      if(shuffleOn) order = shuffle([...order]); else order = [...order].sort((a,b)=>a-b);
+      current = 0; answers.fill(null); locked.fill(false); flagged.fill(false);
+      startTime = Date.now(); clearInterval(timerHandle); timerHandle=setInterval(tick,1000);
+      buildNavigator();
+      render();
+    }
+
+    function buildNavigator(){
+      nav.innerHTML = '';
+      order.forEach((qid, idx)=>{
+        const b = document.createElement('button'); b.className='navbtn'; b.textContent = idx+1;
+        b.addEventListener('click', ()=>{ current = idx; render(); scrollTo({top:0,behavior:'smooth'}); });
+        nav.appendChild(b);
+      });
+      updateNavigator();
+    }
+
+    function updateNavigator(){
+      [...nav.children].forEach((b, idx)=>{
+        const qid = order[idx];
+        b.classList.toggle('active', idx===current);
+        b.classList.toggle('answered', answers[qid]!==null);
+        b.classList.toggle('flagged', flagged[qid]);
+      });
+    }
+
+    function updateProgress(){
+      const N = QUESTIONS.length; const pct = Math.round((current)/N*100);
+      progText.textContent = `Question ${current+1} of ${N} • ${pct}% complete`;
+      progBar.style.width = `${pct}%`;
+      const sc = score(); liveScore.textContent = sc;
+    }
+
+    function render(){
+      updateProgress(); updateNavigator();
+      const qid = order[current];
+      const q = QUESTIONS[qid];
+      const chosen = answers[qid];
+      const isLocked = locked[qid];
+      quiz.innerHTML = `
+        <div class="meta" style="margin-bottom:6px">
+          <span class="tag">Topic: <strong>Biophysics basics</strong></span>
+          ${flagged[qid] ? '<span class="tag">🏳 Flagged</span>' : ''}
+        </div>
+        <div class="qtitle"><strong>Q${current+1}.</strong> ${q.q}</div>
+        <div class="options">
+          ${q.options.map((opt,i)=>`<button class="opt ${isLocked && i===q.answer? 'correct':''} ${isLocked && chosen===i && i!==q.answer? 'wrong':''}" data-i="${i}" ${isLocked?'disabled':''}>${String.fromCharCode(65+i)}. ${opt}</button>`).join('')}
+        </div>
+        <details class="expl" id="expBox" ${isLocked? 'open':''}>
+          <summary>Explanation</summary>
+          <div style="margin-top:8px;line-height:1.55">${q.explanation}</div>
+        </details>
+      `;
+      quiz.querySelectorAll('.opt').forEach(btn=>{
+        btn.addEventListener('click',()=>{
+          if(locked[qid]) return;
+          const i = +btn.dataset.i; answers[qid]=i; locked[qid]=true;
+          render();
+        });
+      });
+    }
+
+    function score(){
+      let s=0; for(let i=0;i<QUESTIONS.length;i++){ if(answers[i]===QUESTIONS[i].answer) s++; } return s;
+    }
+
+    function next(){ if(current<QUESTIONS.length-1){ current++; render(); } else { finish(); } }
+    function back(){ if(current>0){ current--; render(); } }
+
+    function finish(){
+      clearInterval(timerHandle);
+      reviewCard.style.display='block';
+      summary.innerHTML = '';
+      const total = QUESTIONS.length, sc = score();
+      const percent = Math.round(sc/total*100);
+      summary.insertAdjacentHTML('beforeend', `
+        <div class="meta" style="margin-bottom:10px">
+          <span class="tag">Score: <strong>${sc}/${total}</strong></span>
+          <span class="tag">Percent: <strong>${percent}%</strong></span>
+          <span class="tag">Time: <strong>${timerEl.textContent}</strong></span>
+        </div>
+      `);
+      QUESTIONS.forEach((q, qi)=>{
+        const correct = (answers[qi]===q.answer);
+        const your = answers[qi]==null? '—' : `${String.fromCharCode(65+answers[qi])}. ${q.options[answers[qi]]}`;
+        const corr = `${String.fromCharCode(65+q.answer)}. ${q.options[q.answer]}`;
+        const idx = order.indexOf(qi);
+        const item = document.createElement('div'); item.className='review-item';
+        item.innerHTML = `
+          <div class="meta" style="justify-content:space-between">
+            <div><strong>Q${idx+1}.</strong> ${q.q}</div>
+            <span class="badge ${correct?'good':'bad'}">${correct?'Correct':'Incorrect'}</span>
+          </div>
+          <div style="margin-top:6px"><em>Your answer:</em> ${your}</div>
+          <div><em>Correct answer:</em> ${corr}</div>
+          <details class="expl" style="margin-top:8px"><summary>Explanation</summary><div style="margin-top:8px">${q.explanation}</div></details>
+          <div class="navrow" style="margin-top:8px"><button class="btn" data-jump="${idx}">Jump to question</button></div>
+        `;
+        item.querySelector('[data-jump]').addEventListener('click',()=>{ current = idx; reviewCard.scrollIntoView({behavior:'smooth'}); render(); });
+        summary.appendChild(item);
+      });
+      scrollTo({top:document.body.scrollHeight, behavior:'smooth'});
+    }
+
+    // ————————————————————————————————————————————————————————
+    // Hooks & UI Controls
+    // ————————————————————————————————————————————————————————
+    document.getElementById('nextBtn').addEventListener('click', next);
+    document.getElementById('backBtn').addEventListener('click', back);
+    document.getElementById('finishTop').addEventListener('click', (e)=>{ e.preventDefault(); finish(); });
+    document.getElementById('restartBtn').addEventListener('click', ()=>{ reviewCard.style.display='none'; init(); scrollTo({top:0,behavior:'smooth'});});
+    document.getElementById('scrollTopBtn').addEventListener('click', ()=> scrollTo({top:0,behavior:'smooth'}));
+    document.getElementById('flagBtn').addEventListener('click', ()=>{ const qid=order[current]; flagged[qid]=!flagged[qid]; updateNavigator(); render(); });
+    document.getElementById('explainAllBtn').addEventListener('click', ()=>{ document.querySelectorAll('details.expl').forEach(d=>d.open = !d.open); });
+
+    // Theme toggle + persistence
+    const themeBtn = document.getElementById('themeToggle');
+    const savedTheme = localStorage.getItem('bp_theme');
+    if(savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
+    themeBtn.textContent = (document.documentElement.getAttribute('data-theme')==='dark')? '☀️ Light' : '🌙 Dark';
+    themeBtn.addEventListener('click', ()=>{
+      const cur = document.documentElement.getAttribute('data-theme');
+      const next = cur==='dark'? '' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      if(next) localStorage.setItem('bp_theme', next); else localStorage.removeItem('bp_theme');
+      themeBtn.textContent = (next==='dark')? '☀️ Light' : '🌙 Dark';
+    });
+
+    // Shuffle toggle
+    const shufBtn = document.getElementById('shuffleToggle');
+    shufBtn.addEventListener('click', ()=>{ shuffleOn = !shuffleOn; shufBtn.textContent = shuffleOn? '🔀 Shuffle On' : '↔ Ordered'; init(); });
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e)=>{
+      if(e.key==='k' || e.key==='ArrowLeft'){ back(); }
+      if(e.key==='j' || e.key==='ArrowRight'){ next(); }
+      if(e.key==='e'){ const d=document.getElementById('expBox'); if(d) d.open = !d.open; }
+      if(e.key==='f'){ const qid=order[current]; flagged[qid]=!flagged[qid]; updateNavigator(); render(); }
+    });
+
+    // Init
+    init();
+  </script>
+</body>
+</html>
